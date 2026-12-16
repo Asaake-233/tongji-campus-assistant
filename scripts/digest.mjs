@@ -2,7 +2,7 @@
 // 定时摘要：刷新数据源，输出一份按紧急程度分好类的纯文本摘要。
 // 用法：
 //   node scripts/digest.mjs                        五个来源全跑（手动用）
-//   node scripts/digest.mjs --scheduled            按侧栏里的开关决定跑不跑、跑哪些（定时任务用这个）
+//   node scripts/digest.mjs --scheduled            按 settings.json 决定跑不跑、跑哪些（定时任务用这个）
 //   node scripts/digest.mjs --only canvas,education  临时指定来源
 // 输出直接贴进聊天即可；刷新结果同时写回 panel-cache.json，侧栏下次打开就是新的。
 import { SOURCES, readSettings, refreshSource } from "../lib/panel.mjs";
@@ -13,9 +13,9 @@ const now = new Date();
 const settings = readSettings();
 const scheduled = process.argv.includes("--scheduled");
 
-// 面板里的开关：关掉之后定时任务到点也只回一句跳过，不再抓取。
+// settings.json 的 scheduledDigest：关掉之后定时任务到点也只回一句跳过，不再抓取。
 if (scheduled && settings.scheduledDigest === false) {
-	console.log("自动总结已关闭（侧栏「待办与公告」里的开关），本次跳过。");
+	console.log("自动总结已关闭（settings.json 的 scheduledDigest 为 false），本次跳过。");
 	process.exit(0);
 }
 
@@ -157,10 +157,9 @@ const section = (title, list, formatter) => {
 
 // Canvas 的 extra 里带着「已提交 / 待提交 · 还剩 N 小时」，摘要要能看出交没交，所以一并带上。
 const fmt = (item) => {
-	// extra 里已经有「还剩 N 天」就别补；已逾期的 left 是负数，补出来是「剩 -22 天」，也跳过。
+	// Canvas 的 extra 里已经有「还剩 N 天」，别再补一遍。
 	const hasLeft = String(item.extra ?? "").includes("剩");
-	const skipLeft = item.left === null || item.left < 0 || hasLeft;
-	const tail = [item.meta, item.extra, skipLeft ? "" : `剩 ${item.left} 天`].filter(Boolean).join(" · ");
+	const tail = [item.meta, item.extra, item.left === null || hasLeft ? "" : `剩 ${item.left} 天`].filter(Boolean).join(" · ");
 	return `${item.title}｜${item.label}${tail ? `｜${tail}` : ""}`;
 };
 
@@ -186,18 +185,13 @@ if (notices.length) {
 
 // 「需要动手」只算还没交的：Canvas 的已提交项虽然还没到截止时间，但不需要再做什么。
 const pending = (list) => list.filter((item) => !String(item.extra ?? "").includes("已提交"));
-const undatedPending = pending(buckets.undated).length;
 const urgent = pending(buckets.overdue).length + pending(buckets.today).length + pending(buckets.soon).length;
 const submitted = buckets.soon.length + buckets.today.length - pending(buckets.soon).length - pending(buckets.today).length;
 lines.push("");
 if (urgent) {
 	lines.push(`需要动手：${urgent} 项（逾期 ${pending(buckets.overdue).length} / 今天 ${pending(buckets.today).length} / 三天内 ${pending(buckets.soon).length}）`);
-	if (undatedPending) lines.push(`另外 ${undatedPending} 项没写截止时间，也别忘（见上面「没有截止时间」）`);
 } else if (submitted) {
 	lines.push(`三天内没有要交的东西（${submitted} 项已提交，等成绩即可）`);
-	if (undatedPending) lines.push(`但还有 ${undatedPending} 项没写截止时间的作业没交`);
-} else if (undatedPending) {
-	lines.push(`三天内没有要交的东西，但有 ${undatedPending} 项没写截止时间的作业没交`);
 } else {
 	lines.push("三天内没有要交的东西");
 }

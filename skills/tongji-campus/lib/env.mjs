@@ -18,13 +18,46 @@ export const SESSION_FILE = join(STATE_DIR, "session.json");
 export const LOCK_FILE = join(STATE_DIR, "operation.lock");
 export const BROWSER_PROFILE = join(STATE_DIR, "browser-profile");
 
-export const CHROME =
-	absolute(process.env.TONGJI_ONLINE_CHROME) ||
-	(process.platform === "darwin"
-		? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-		: process.platform === "win32"
-			? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
-			: "/usr/bin/google-chrome");
+// 另一台电脑的浏览器不一定在默认位置。按平台列候选路径，优先用环境变量
+// 指定的那个，其次发现系统里已装的 Chrome / Chromium / Edge / Brave。
+function chromeCandidates() {
+	if (process.platform === "darwin") {
+		return [
+			"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+			join(homedir(), "Applications", "Google Chrome.app", "Contents", "MacOS", "Google Chrome"),
+			"/Applications/Chromium.app/Contents/MacOS/Chromium",
+			"/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+			"/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"
+		];
+	}
+	if (process.platform === "win32") {
+		const roots = [process.env.PROGRAMFILES, process.env["PROGRAMFILES(X86)"], process.env.LOCALAPPDATA].filter(Boolean);
+		return [
+			...roots.map((root) => join(root, "Google", "Chrome", "Application", "chrome.exe")),
+			...roots.map((root) => join(root, "Microsoft", "Edge", "Application", "msedge.exe")),
+			...roots.map((root) => join(root, "Chromium", "Application", "chrome.exe")),
+			"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+			"C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe"
+		];
+	}
+	return [
+		"/usr/bin/google-chrome",
+		"/usr/bin/google-chrome-stable",
+		"/usr/bin/chromium",
+		"/usr/bin/chromium-browser",
+		"/snap/bin/chromium",
+		"/usr/bin/microsoft-edge",
+		"/usr/bin/microsoft-edge-stable",
+		"/usr/bin/brave-browser"
+	];
+}
+
+export const CHROME = (() => {
+	const configured = absolute(process.env.TONGJI_ONLINE_CHROME);
+	if (configured) return configured;
+	const candidates = chromeCandidates();
+	return candidates.find((path) => existsSync(path)) ?? candidates[0];
+})();
 
 // 插件会传 0（它的子进程里 Chromium 沙箱常常起不来）。
 export const CHROMIUM_SANDBOX = process.env.TONGJI_ONLINE_CHROME_SANDBOX !== "0";

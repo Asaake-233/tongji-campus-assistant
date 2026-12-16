@@ -20,7 +20,7 @@ cd ~/.dsh/skills/tongji-campus && npm ci --ignore-scripts
 
 ### `BROWSER_UNAVAILABLE`：启动 Chrome 失败
 
-默认走 `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`。换浏览器用 `TONGJI_ONLINE_CHROME`。
+默认按平台自动探测 Chrome / Chromium / Edge（包括用户目录里的安装）。都找不到或装在别处时，用 `TONGJI_ONLINE_CHROME` 指向浏览器可执行文件。
 
 插件调用时会传 `TONGJI_ONLINE_CHROME_SANDBOX=0`（它的子进程里沙箱常起不来），手工跑一般不需要。
 
@@ -28,10 +28,7 @@ cd ~/.dsh/skills/tongji-campus && npm ci --ignore-scripts
 
 同一时刻只允许一个进程开浏览器。看看 `operation.lock` 里的 pid 还活着没：
 
-```sh
-cat ~/.dsh/state/tongji-online/operation.lock
-kill -0 <pid> && echo 还活着 || echo 已经死了
-```
+先看 `~/.dsh/state/tongji-online/operation.lock` 里的 pid。macOS / Linux 用 `kill -0 <pid>` 看进程是否还在；Windows 用 `tasklist /FI "PID eq <pid>"`。
 
 死了就直接删锁文件。插件那边每次调用前也会清一次。
 
@@ -81,7 +78,7 @@ kill -0 <pid> && echo 还活着 || echo 已经死了
 ## 改完代码怎么验
 
 ```sh
-node lib/verify.mjs    # 11 项离线断言，不碰网络
+node lib/verify.mjs    # 15 项离线断言，不碰网络
 node scripts/run.mjs doctor
 node scripts/run.mjs library search --query 测试 --limit 1   # 唯一不需要登录的在线验证
 ```
@@ -94,7 +91,7 @@ node scripts/run.mjs library search --query 测试 --limit 1   # 唯一不需要
 | `operation.lock` | pid 锁，防并发开浏览器 |
 | `panel-cache.json` | **插件**写的面板缓存，技能不碰 |
 | `panel-cookies/` | **插件**存的学习通/MOOC/智慧树登录态，技能不碰 |
-| `settings.json` | **插件**的开关，技能不碰 |
+| `settings.json` | **插件**的定时摘要设置，技能不碰 |
 | `browser-profile/` | 技能开有头窗口时用的临时 Chrome profile |
 
 删 `session.json` 等于退出登录（`auth logout` 就是干这个）。

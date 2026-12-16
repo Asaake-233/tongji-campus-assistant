@@ -4,6 +4,8 @@
 
 ## 安装
 
+需要 Node.js 22+ 和本机浏览器（默认自动探测 Chrome / Chromium / Edge，装在非默认位置时用 `TONGJI_ONLINE_CHROME` 指定）。
+
 ```sh
 cd ~/.dsh/skills/tongji-campus
 npm ci --ignore-scripts     # 装 playwright-core
@@ -16,12 +18,16 @@ node scripts/run.mjs doctor
 ./tj.sh auth login --service all
 ```
 
+Windows 用 `tj.cmd auth login --service all`，或直接 `node scripts/run.mjs auth login --service all`。
+
 会弹出一个 Chrome 窗口，微信扫码。扫完所有站点都通了。
 
 ## 目录
 
 ```
 SKILL.md              技能说明（给 AI 看的）
+package-lock.json     依赖锁
+tj.sh / tj.cmd        固定状态目录的快捷入口
 lib/
   cli.mjs             命令分发、JSON 输出约定
   env.mjs             路径与外部依赖（只在这里定）
@@ -36,7 +42,7 @@ lib/
   education.mjs       1 系统适配器
   card.mjs            一卡通（必须开浏览器）
   seats.mjs           座位（必须开浏览器）
-  verify.mjs          11 项离线自检
+  verify.mjs          15 项离线自检
 scripts/run.mjs       入口
 references/           各站点接口说明
 ```

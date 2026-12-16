@@ -3,7 +3,7 @@
 // 装完之后先跑这个，比直接开面板更容易看出哪里没配对。
 //   node scripts/smoke.mjs
 import { existsSync, statSync } from "node:fs";
-import { CACHE_FILE, CHROME, PLAYWRIGHT, SKILL, STATE_DIR, WORKSPACE } from "../lib/config.mjs";
+import { CACHE_FILE, CHROME, PLAYWRIGHT, SEAT_CAMPUS, SEAT_FLOOR, SKILL, STATE_DIR, WORKSPACE } from "../lib/config.mjs";
 import { SOURCES, readSettings, snapshot } from "../lib/panel.mjs";
 
 let failed = false;
@@ -49,8 +49,11 @@ for (const name of SOURCES) {
 	if (entry.note) console.log(`    ${entry.note}`);
 	if (entry.error) console.log(`    ${entry.error}`);
 }
-ok("自动总结开关", settings.scheduledDigest === false ? "关闭" : "开启");
-ok("定时跑哪些来源", (settings.scheduledSources ?? []).join(" / ") || "（未设置）");
+// 面板上的自动总结开关已经随定时任务一起删掉了，这里只剩命令行口径：
+// `node scripts/digest.mjs --scheduled` 会读这两个键决定跑不跑、跑哪些。
+ok("命令行 --scheduled 开关", settings.scheduledDigest === false ? "关闭（跑也只输出跳过）" : "开启");
+ok("命令行 --scheduled 来源", (settings.scheduledSources ?? []).join(" / ") || "（未设置）");
+ok("图书馆空位偏好", `${SEAT_CAMPUS}${SEAT_FLOOR ? ` ${SEAT_FLOOR}` : "（全部楼层）"}`);
 
 if (existsSync(CACHE_FILE)) {
 	const age = Date.now() - statSync(CACHE_FILE).mtimeMs;

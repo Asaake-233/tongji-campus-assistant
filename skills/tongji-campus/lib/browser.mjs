@@ -51,8 +51,7 @@ export async function withBrowser(fn, { headless = true, state = null } = {}) {
 			viewport: { width: 1280, height: 900 },
 			locale: "zh-CN",
 			timezoneId: "Asia/Shanghai",
-			userAgent:
-				"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+			userAgent: userAgent()
 		});
 		context.setDefaultTimeout(45000);
 		context.setDefaultNavigationTimeout(60000);
@@ -60,6 +59,16 @@ export async function withBrowser(fn, { headless = true, state = null } = {}) {
 	} finally {
 		await browser.close().catch(() => {});
 	}
+}
+
+function userAgent() {
+	const platform =
+		process.platform === "win32"
+			? "Windows NT 10.0; Win64; x64"
+			: process.platform === "darwin"
+				? "Macintosh; Intel Mac OS X 10_15_7"
+				: "X11; Linux x86_64";
+	return `Mozilla/5.0 (${platform}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36`;
 }
 
 // 把浏览器里的登录态收回到 session.json。只保留学校域名下的 cookie，
